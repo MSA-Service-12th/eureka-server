@@ -1,0 +1,42 @@
+server:
+  port: ${EUREKA_PORT:18761}
+
+spring:
+  application:
+    name: eureka-server
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:default} # 기본값은 default(로컬용). prod/dev 등
+
+eureka:
+  instance:
+      hostname: ${EUREKA_HOSTNAME:localhost} # ECS에서는 'eureka'로 주입
+      prefer-ip-address: ${EUREKA_PREFER_IP:true} # 로컬에선 true, ECS에선 false
+  server:
+    # 1. 자기 보호 모드: 운영 환경에서는 true 권장이나,
+    # 서비스가 빈번히 뜨고 죽는 초기 단계라면 false로 설정하여 죽은 노드를 빨리 제거
+    enable-self-preservation: ${EUREKA_SELF_PRESERVATION:false}
+
+    # 2. 클라이언트가 정해진 시간 내에 하트비트를 안 보내면 즉시 명단에서 삭제하는 주기 (ms)
+    eviction-interval-timer-in-ms: ${EUREKA_EVICTION_INTERVAL:10000}
+
+    # 3. Peer Awareness 설정 (Fargate 2대 이상 운영 시)
+    # 갱신 임계값 수치를 보수적으로 잡아 안정성 확보
+    renewal-percent-threshold: ${EUREKA_RENEWAL_THRESHOLD:0.85}
+    peer-node-connect-timeout-ms: ${EUREKA_PEER_TIMEOUT:2000}
+
+  client:
+    # Eureka 서버 자신은 등록할 필요가 없음
+    register-with-eureka: ${EUREKA_REGISTER:false} # 로컬 1대는 false, ECS Peer용은 true
+    fetch-registry: ${EUREKA_FETCH:false}
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:18761/eureka/}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus # 모니터링용
+
+  endpoint:
+    health:
+      show-details: always
